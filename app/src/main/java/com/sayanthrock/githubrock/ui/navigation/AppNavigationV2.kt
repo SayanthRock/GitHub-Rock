@@ -49,6 +49,7 @@ sealed class TopDestinationV2(
 private const val FEATURES_PREVIEW_ROUTE = "features-preview"
 private const val SETTINGS_ROUTE = "settings"
 private const val APP_CUSTOMIZATION_ROUTE = "app-customization"
+private const val APP_CUSTOMIZATION_NAVIGATION_ROUTE = "app-customization/navigation"
 private const val APP_INFORMATION_ROUTE = "app-information"
 private const val ACCOUNT_SWITCHER_ROUTE = "accounts-organizations"
 private const val BUILD_DETAILS_ROUTE = "build-details/{owner}/{repo}/{runId}"
@@ -190,7 +191,7 @@ fun MainNavigationV2(
                     { state.profile?.login?.let { openNativeProfile(it, NativeProfileSection.Following) } })
             }
             composable(TopDestinationV2.Options.route) { GitHubSettingsScreen(state.profile, { login -> openNativeProfile(login, NativeProfileSection.Repositories) },
-                { navController.navigate(ACCOUNT_SWITCHER_ROUTE) { launchSingleTop = true } }, { navController.navigate(APP_CUSTOMIZATION_ROUTE) { launchSingleTop = true } },
+                { navController.navigate(ACCOUNT_SWITCHER_ROUTE) { launchSingleTop = true } }, { navController.navigate(APP_CUSTOMIZATION_ROUTE) { launchSingleTop = true } }, { navController.navigate(APP_CUSTOMIZATION_NAVIGATION_ROUTE) { launchSingleTop = true } },
                 { navController.navigate(TopDestinationV2.Downloads.route) { launchSingleTop = true } }, { navController.navigate(APP_INFORMATION_ROUTE) { launchSingleTop = true } }, onOpenGitHubUrl, navController::navigateUp) }
             composable(ACCOUNT_SWITCHER_ROUTE) { AccountSwitcherScreen(mode, state.profile, navController::navigateUp, openAccountProfile, onLogout, onLogout, onOpenGitHubUrl) }
             composable(NATIVE_PROFILE_ROUTE, arguments = listOf(navArgument("login") { type = NavType.StringType }, navArgument("section") { type = NavType.StringType }), deepLinks = listOf(navDeepLink { uriPattern = "githubrock://profile/{login}/{section}" })) {
@@ -203,6 +204,7 @@ fun MainNavigationV2(
                 )
             }
             composable(APP_CUSTOMIZATION_ROUTE) { AppearanceScreen(navController::navigateUp) }
+            composable(APP_CUSTOMIZATION_NAVIGATION_ROUTE) { AppearanceScreen(navController::navigateUp, startAtNavigation = true) }
             composable(APP_INFORMATION_ROUTE) { AppInformationScreen(navController::navigateUp) }
             composable(FEATURES_PREVIEW_ROUTE) { FeaturePreviewScreen(state.profile?.login, onOpenGitHubUrl, navController::navigateUp) }
             composable("repo/{owner}/{repo}", arguments = listOf(navArgument("owner") { type = NavType.StringType }, navArgument("repo") { type = NavType.StringType }), deepLinks = listOf(navDeepLink { uriPattern = "githubrock://repo/{owner}/{repo}" }, navDeepLink { uriPattern = "https://github.com/{owner}/{repo}" })) { e ->
