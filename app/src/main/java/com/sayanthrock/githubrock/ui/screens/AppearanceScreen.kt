@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -54,6 +55,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -111,7 +113,7 @@ import com.sayanthrock.githubrock.ui.theme.parseAccentHex
 import java.util.Locale
 
 @Composable
-fun AppearanceScreen(onBack: () -> Unit, viewModel: AppearanceViewModel = hiltViewModel()) {
+fun AppearanceScreen(onBack: () -> Unit, startAtNavigation: Boolean = false, viewModel: AppearanceViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     AppearanceContent(
         state = state,
@@ -144,6 +146,7 @@ fun AppearanceScreen(onBack: () -> Unit, viewModel: AppearanceViewModel = hiltVi
         onShowImages = viewModel::setShowImages,
         onNavigationBarStyle = viewModel::setNavigationBarStyle,
         onReset = viewModel::resetAppearance,
+        startAtNavigation = startAtNavigation,
     )
 }
 
@@ -180,10 +183,19 @@ fun AppearanceContent(
     onShowImages: (Boolean) -> Unit = {},
     onNavigationBarStyle: (NavigationBarStyle) -> Unit = {},
     onReset: () -> Unit = {},
+    startAtNavigation: Boolean = false,
 ) {
     var confirmReset by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
     var showLanguagePicker by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(startAtNavigation) {
+        if (startAtNavigation) {
+            // Item 9 is the "Navigation" section header, immediately above the
+            // Navigation Bar Style control (item 10).
+            listState.scrollToItem(9)
+        }
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -206,6 +218,7 @@ fun AppearanceContent(
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
+            state = listState,
             contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 48.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
