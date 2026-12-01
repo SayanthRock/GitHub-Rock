@@ -48,6 +48,7 @@ fun GitHubSettingsScreen(
     onOpenProfile: (String) -> Unit,
     onOpenAccounts: () -> Unit,
     onOpenAppearance: () -> Unit,
+    onOpenNavigationBar: () -> Unit = onOpenAppearance,
     onOpenDownloads: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenGitHubUrl: (String) -> Unit,
@@ -163,7 +164,7 @@ fun GitHubSettingsScreen(
             item { StandardSectionHeader("Navigation") }
             item {
                 StandardSettingsGroup {
-                    SettingsRow(RockIcon.ViewCompact, "Navigation bar", "Customize the navigation bar style and presentation") { onOpenAppearance() }
+                    SettingsRow(RockIcon.ViewCompact, "Navigation bar", "Customize the navigation bar style and presentation") { onOpenNavigationBar() }
                 }
             }
 
