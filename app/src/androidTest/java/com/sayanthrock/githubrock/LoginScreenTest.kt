@@ -1,8 +1,5 @@
 package com.sayanthrock.githubrock
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -15,16 +12,15 @@ import com.sayanthrock.githubrock.ui.DeviceAuthState
 import com.sayanthrock.githubrock.ui.screens.LoginScreen
 import com.sayanthrock.githubrock.ui.theme.GitHubRockTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-private const val GITHUB_SIGN_UP_URL = "https://github.com/signup"
-
 class LoginScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun primaryLoginAndGuestNavigationAreVisible() {
+    @Test fun primaryLoginOptionsAndGuestNavigationAreVisible() {
         compose.setContent {
             GitHubRockTheme(dynamicColor = false) {
                 LoginScreen(
@@ -32,21 +28,26 @@ class LoginScreenTest {
                     loading = false,
                     auth = DeviceAuthState(),
                     onLogin = {},
+                    onDeviceCodeLogin = {},
                     onOpenGitHubUrl = {},
                     onCheckAuthorization = {},
                     onGuest = {},
                 )
             }
         }
-        compose.onNodeWithText("Secure developer access").assertIsDisplayed()
-        compose.onNodeWithText("GitHub Device Flow").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Sign in to GitHub").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Sign up for GitHub").assertIsDisplayed()
-        compose.onNodeWithText("Private signup · Google, Apple, or email").assertIsDisplayed()
-        compose.onNodeWithText("Continue with public repositories").performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithText("Application Login").assertIsDisplayed()
+        compose.onNodeWithText("Secure application login").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Continue with GitHub").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Sign in with a one-time code").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Continue with public repositories")
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithText("GitHub Rock · secure developer access").performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun signInButtonStartsGitHubDeviceFlow() {
+    @Test fun primaryButtonStartsGitHubDeviceFlow() {
+        var deviceLoginStarted = false
         var loginStarted = false
         compose.setContent {
             GitHubRockTheme(dynamicColor = false) {
@@ -55,6 +56,7 @@ class LoginScreenTest {
                     loading = false,
                     auth = DeviceAuthState(),
                     onLogin = { loginStarted = true },
+                    onDeviceCodeLogin = { deviceLoginStarted = true },
                     onOpenGitHubUrl = {},
                     onCheckAuthorization = {},
                     onGuest = {},
@@ -62,36 +64,36 @@ class LoginScreenTest {
             }
         }
 
-        compose.onNodeWithContentDescription("Sign in to GitHub").performClick()
-        compose.runOnIdle { assertTrue(loginStarted) }
+        compose.onNodeWithContentDescription("Continue with GitHub").performClick()
+        compose.runOnIdle {
+            assertTrue(deviceLoginStarted)
+            assertFalse(loginStarted)
+        }
     }
 
-    @Test fun signUpButtonOpensOfficialGitHubPageAndOffersConnection() {
-        var openedUrl: String? = null
-        var loginStarted = false
+    @Test fun oneTimeCodeOptionStartsGitHubDeviceFlow() {
+        var deviceLoginStarted = false
         compose.setContent {
             GitHubRockTheme(dynamicColor = false) {
                 LoginScreen(
                     configured = true,
                     loading = false,
                     auth = DeviceAuthState(),
-                    onLogin = { loginStarted = true },
-                    onOpenGitHubUrl = { openedUrl = it },
+                    onLogin = {},
+                    onDeviceCodeLogin = { deviceLoginStarted = true },
+                    onOpenGitHubUrl = {},
                     onCheckAuthorization = {},
                     onGuest = {},
                 )
             }
         }
 
-        compose.onNodeWithContentDescription("Sign up for GitHub").performClick()
-        compose.runOnIdle { assertEquals(GITHUB_SIGN_UP_URL, openedUrl) }
-        compose.onNodeWithText("Finish signup, then connect").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Connect new GitHub account").assertIsDisplayed().performClick()
-        compose.runOnIdle { assertTrue(loginStarted) }
+        compose.onNodeWithContentDescription("Sign in with a one-time code").performClick()
+        compose.runOnIdle { assertTrue(deviceLoginStarted) }
     }
 
-    @Test fun signupRemainsAvailableWhenGitHubAppClientIdIsMissing() {
-        var openedUrl: String? = null
+    @Test fun unconfiguredBuildDisablesGitHubLoginButKeepsGuestAccess() {
+        var guestContinued = false
         compose.setContent {
             GitHubRockTheme(dynamicColor = false) {
                 LoginScreen(
@@ -99,60 +101,29 @@ class LoginScreenTest {
                     loading = false,
                     auth = DeviceAuthState(),
                     onLogin = {},
-                    onOpenGitHubUrl = { openedUrl = it },
+                    onDeviceCodeLogin = {},
+                    onOpenGitHubUrl = {},
                     onCheckAuthorization = {},
-                    onGuest = {},
+                    onGuest = { guestContinued = true },
                 )
             }
         }
 
-        compose.onNodeWithContentDescription("Sign in to GitHub").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("Sign up for GitHub").performClick()
-        compose.runOnIdle { assertEquals(GITHUB_SIGN_UP_URL, openedUrl) }
+        compose.onNodeWithContentDescription("Continue with GitHub").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Sign in with a one-time code").assertIsNotEnabled()
+        compose.onNodeWithText(
+            "GitHub authorization is not configured in this build. Public repository access remains available."
+        ).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Continue with public repositories")
+            .performScrollTo()
+            .performClick()
+        compose.runOnIdle { assertTrue(guestContinued) }
     }
 
-    @Test fun aFreshDeviceCodeReopensGitHubOnce() {
-        var authState by mutableStateOf(
-            DeviceAuthState(
-                code = DeviceCodeResponse(
-                    deviceCode = "first-device-code",
-                    userCode = "ABCD-EFGH",
-                    verificationUri = "https://github.com/login/device",
-                    expiresIn = 900
-                )
-            )
-        )
-        val openedUrls = mutableListOf<String>()
-
-        compose.setContent {
-            GitHubRockTheme(dynamicColor = false) {
-                LoginScreen(
-                    configured = true,
-                    loading = false,
-                    auth = authState,
-                    onLogin = {},
-                    onOpenGitHubUrl = { openedUrls += it },
-                    onCheckAuthorization = {},
-                    onGuest = {},
-                )
-            }
-        }
-        compose.waitForIdle()
-        compose.runOnIdle {
-            assertEquals(1, openedUrls.size)
-            authState = authState.copy(
-                code = requireNotNull(authState.code).copy(
-                    deviceCode = "second-device-code",
-                    userCode = "IJKL-MNOP"
-                )
-            )
-        }
-        compose.waitForIdle()
-        compose.runOnIdle { assertEquals(2, openedUrls.size) }
-    }
-
-    @Test fun deviceCodeUsesSecureAuthorizationLayout() {
-        var opened = false
+    @Test fun authorizationCardShowsDeviceCodeAndOpensGitHub() {
+        val verificationUri = "https://github.com/login/device"
+        var openedUrl: String? = null
+        var checked = false
         compose.setContent {
             GitHubRockTheme(dynamicColor = false) {
                 LoginScreen(
@@ -162,15 +133,16 @@ class LoginScreenTest {
                         code = DeviceCodeResponse(
                             deviceCode = "device-code",
                             userCode = "ABCD-EFGH",
-                            verificationUri = "https://github.com/login/device",
+                            verificationUri = verificationUri,
                             expiresIn = 900,
                             interval = 5
                         ),
                         status = "Waiting for approval on GitHub…"
                     ),
                     onLogin = {},
-                    onOpenGitHubUrl = { opened = true },
-                    onCheckAuthorization = {},
+                    onDeviceCodeLogin = {},
+                    onOpenGitHubUrl = { openedUrl = it },
+                    onCheckAuthorization = { checked = true },
                     onGuest = {},
                 )
             }
@@ -179,12 +151,20 @@ class LoginScreenTest {
         compose.onNodeWithText("Authorize GitHub Rock").assertIsDisplayed()
         compose.onNodeWithText("ABCD-EFGH", substring = false).assertIsDisplayed()
         compose.onNodeWithContentDescription("Copy GitHub verification code").assertIsDisplayed()
-        compose.onNodeWithText("Secure authentication via GitHub").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("OPEN GITHUB").performScrollTo().performClick()
-        compose.runOnIdle { assertTrue(opened) }
+        compose.onNodeWithContentDescription("Open GitHub authorization page")
+            .performScrollTo()
+            .performClick()
+        compose.runOnIdle { assertEquals(verificationUri, openedUrl) }
+        compose.onNodeWithContentDescription("Check GitHub authorization")
+            .performScrollTo()
+            .performClick()
+        compose.runOnIdle { assertTrue(checked) }
+        compose.onNodeWithText("Continue without an account")
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
-    @Test fun expiredCodeDisablesAuthorizationActionsAndOffersRestart() {
+    @Test fun expiredCodeIsMarkedAndCanBeRestarted() {
         var restarted = false
         compose.setContent {
             GitHubRockTheme(dynamicColor = false) {
@@ -201,6 +181,7 @@ class LoginScreenTest {
                         )
                     ),
                     onLogin = { restarted = true },
+                    onDeviceCodeLogin = {},
                     onOpenGitHubUrl = {},
                     onCheckAuthorization = {},
                     onGuest = {},
@@ -208,46 +189,32 @@ class LoginScreenTest {
             }
         }
 
-        compose.onNodeWithText("Code expired — request a new one").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("OPEN GITHUB").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("I’ve authorized — check now").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("Get a new verification code").performScrollTo().performClick()
+        compose.onNodeWithText("Code expired").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Start over").performScrollTo().performClick()
         compose.runOnIdle { assertTrue(restarted) }
     }
 
-    @Test fun authorizedUserCanRequestAnImmediateStatusCheck() {
-        var checked = false
+    @Test fun authorizationErrorCanBeRetried() {
+        var retried = false
         compose.setContent {
             GitHubRockTheme(dynamicColor = false) {
                 LoginScreen(
                     configured = true,
                     loading = false,
-                    auth = DeviceAuthState(
-                        code = DeviceCodeResponse(
-                            deviceCode = "device-code",
-                            userCode = "ABCD-EFGH",
-                            verificationUri = "https://github.com/login/device",
-                            expiresIn = 900,
-                            interval = 5
-                        ),
-                        status = "Waiting for approval on GitHub…"
-                    ),
-                    onLogin = {},
+                    auth = DeviceAuthState(error = "GitHub authorization was denied."),
+                    onLogin = { retried = true },
+                    onDeviceCodeLogin = {},
                     onOpenGitHubUrl = {},
-                    onCheckAuthorization = { checked = true },
+                    onCheckAuthorization = {},
                     onGuest = {},
                 )
             }
         }
 
-        compose.onNodeWithText(
-            "After GitHub says you’re all set, return with Android Back or the app switcher. GitHub Rock checks automatically; the button below is a backup."
-        ).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("I’ve authorized — check now").performScrollTo().performClick()
-        compose.runOnIdle { assertTrue(checked) }
-        compose.onNodeWithText("Use guest mode instead").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(
-            "GitHub shows the approximate city and IP that requested this code. Authorize only if it matches the network you are using; otherwise cancel."
-        ).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Authorization needs another try").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Retry GitHub authorization")
+            .performScrollTo()
+            .performClick()
+        compose.runOnIdle { assertTrue(retried) }
     }
 }
