@@ -2,5 +2,31 @@
     <style name="Theme.GitHubRock" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowActionModeOverlay">true</item>
+        <!-- Paint the same colour as the first Compose frame so cold start and
+             task switches never flash white or black. -->
+        <item name="android:windowBackground">@color/rock_window_background</item>
+        <!-- Screen motion lives in Compose; the platform window animation is
+             removed to avoid a double/slow open-close transition. -->
+        <item name="android:windowAnimationStyle">@style/Theme.GitHubRock.WindowAnimation</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
+
+    <style name="Theme.GitHubRock.WindowAnimation">
+        <item name="android:activityOpenEnterAnimation">@anim/rock_no_animation</item>
+        <item name="android:activityOpenExitAnimation">@anim/rock_no_animation</item>
+        <item name="android:activityCloseEnterAnimation">@anim/rock_no_animation</item>
+        <item name="android:activityCloseExitAnimation">@anim/rock_no_animation</item>
+        <item name="android:taskOpenEnterAnimation">@anim/rock_no_animation</item>
+        <item name="android:taskOpenExitAnimation">@anim/rock_no_animation</item>
+        <item name="android:taskCloseEnterAnimation">@anim/rock_no_animation</item>
+        <item name="android:taskCloseExitAnimation">@anim/rock_no_animation</item>
+        <item name="android:taskToFrontEnterAnimation">@anim/rock_no_animation</item>
+        <item name="android:taskToFrontExitAnimation">@anim/rock_no_animation</item>
+        <item name="android:taskToBackEnterAnimation">@anim/rock_no_animation</item>
+        <item name="android:taskToBackExitAnimation">@anim/rock_no_animation</item>
     </style>
 </resources>

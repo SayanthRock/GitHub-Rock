@@ -44,6 +44,8 @@ import com.sayanthrock.githubrock.ui.ProfileExplorerState
 import com.sayanthrock.githubrock.ui.components.LogoutConfirmationSheet
 import com.sayanthrock.githubrock.ui.icons.RockIcon
 import com.sayanthrock.githubrock.ui.icons.vector
+import com.sayanthrock.githubrock.ui.motion.RockReveal
+import com.sayanthrock.githubrock.ui.motion.rockPressScale
 import java.util.Locale
 
 data class ConnectedProfileDashboardUiState(
@@ -144,18 +146,18 @@ fun ProfileScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { Text("Profile", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)) }
-        item { CompactProfileCard(displayedProfile, mode, openFullProfile, onOpenRepositories, onOpenFollowers, onOpenFollowing) }
+        item { RockReveal(0) { Text("Profile", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)) } }
+        item { RockReveal(1) { CompactProfileCard(displayedProfile, mode, openFullProfile, onOpenRepositories, onOpenFollowers, onOpenFollowing) } }
         if (explorerState.loading) {
-            item { Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) } }
+            item { RockReveal(2) { Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) } } }
         }
         explorerState.error?.let { message ->
-            item { Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.errorContainer) { Text(message, Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onErrorContainer) } }
+            item { RockReveal(2) { Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.errorContainer) { Text(message, Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onErrorContainer) } } }
         }
-        item { ProfileMenuGroup("Library", libraryItems) }
-        item { ProfileMenuGroup("Updates", updateItems) }
-        item { ProfileMenuGroup("App", appItems) }
-        item { ProfileMenuGroup("Account", accountItems) }
+        item { RockReveal(2) { ProfileMenuGroup("Library", libraryItems) } }
+        item { RockReveal(3) { ProfileMenuGroup("Updates", updateItems) } }
+        item { RockReveal(4) { ProfileMenuGroup("App", appItems) } }
+        item { RockReveal(5) { ProfileMenuGroup("Account", accountItems) } }
     }
 
     if (showLogoutSheet) {
@@ -256,7 +258,7 @@ private fun ProfileMenuRow(item: ProfileMenuItem) {
     val accent = if (item.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     val iconTint = if (item.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
     val iconBackground = if (item.destructive) MaterialTheme.colorScheme.error.copy(alpha = .08f) else MaterialTheme.colorScheme.surfaceContainerHigh
-    Row(Modifier.fillMaxWidth().clickable(onClick = item.onClick).padding(horizontal = 16.dp, vertical = 13.dp), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().rockPressScale().clickable(onClick = item.onClick).padding(horizontal = 16.dp, vertical = 13.dp), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(Modifier.size(44.dp), shape = MaterialTheme.shapes.extraLarge, color = iconBackground) { Box(contentAlignment = Alignment.Center) { Icon(item.icon, contentDescription = null, tint = iconTint) } }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(item.title, color = accent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

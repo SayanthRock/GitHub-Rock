@@ -46,6 +46,7 @@ import com.sayanthrock.githubrock.core.util.WorkflowLogHighlighter
 import com.sayanthrock.githubrock.core.util.WorkflowLogTokenKind
 import com.sayanthrock.githubrock.data.settings.LogDisplayStyle
 import com.sayanthrock.githubrock.ui.icons.RockIcon
+import com.sayanthrock.githubrock.ui.theme.rockWarningColor
 
 private val TerminalBackground = Color(0xFF0D1117)
 private val TerminalSurface = Color(0xFF161B22)
@@ -265,7 +266,7 @@ private fun logPalette(terminal: Boolean): LogPalette = if (terminal) {
         timestamp = MaterialTheme.colorScheme.onSurfaceVariant,
         command = MaterialTheme.colorScheme.primary,
         success = MaterialTheme.colorScheme.tertiary,
-        warning = Color(0xFFB78103),
+        warning = rockWarningColor(),
         error = MaterialTheme.colorScheme.error,
         section = MaterialTheme.colorScheme.secondary
     )

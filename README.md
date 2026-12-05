@@ -1,6 +1,6 @@
 <div align="center">
 
-# GitHub Rock – Android GitHub Client
+# GitHub Rock
 
 ### GitHub, redesigned for Android.
 
@@ -27,7 +27,23 @@ Manage GitHub from your phone: browse repositories, review issues and pull reque
 
 ---
 
-## 01 — Project documentation
+## 01 — What's new
+
+This release focuses on how the app **feels**: faster to open, smoother to move through, and readable in every theme.
+
+| Improvement | What changed |
+|---|---|
+| **Premium motion** | An app-wide Rock Flow motion system: quick reveals, staggered lists, press feedback, cross-fading navigation and a fast detail slide |
+| **Faster launch** | Platform window animations removed, launch canvas matched to the Compose theme, and returning sessions resolve synchronously — no login-screen flash |
+| **Faster close** | App open/close transitions are owned by Compose, eliminating the slow double animation |
+| **Light / dark color audit** | WCAG-aware text contrast, theme-aware status and warning colors, theme-correct README artwork, and fixed appearance previews |
+| **Reduced motion** | Motion automatically softens when Android animations are disabled or the device is low on resources |
+
+Motion is subtle by design: short durations, gentle offsets, and no effect used as a substitute for functionality.
+
+---
+
+## 02 — Project documentation
 
 GitHub Rock's README is the **project-facing documentation entry point**. It explains what the app is, how it is built, which GitHub workflows it supports, and how problems are handled during development.
 
@@ -45,7 +61,7 @@ If a problem cannot be solved because of GitHub permissions, API limits, network
 
 ---
 
-## 02 — The idea
+## 03 — The idea
 
 GitHub Rock brings core GitHub workflows into a **native Jetpack Compose experience** instead of wrapping the GitHub website.
 
@@ -57,7 +73,7 @@ If a capability is unavailable because of permissions, API limits, platform rest
 
 ---
 
-## 03 — What you can do
+## 04 — What you can do
 
 | Surface | GitHub Rock |
 |---|---|
@@ -78,11 +94,11 @@ The primary navigation stays focused on GitHub work. Explore and Settings are no
 
 ---
 
-## 04 — 2026 design direction
+## 05 — Design direction
 
 GitHub Rock follows a **Liquid GitHub Luxury** direction:
 
-- Dark-first charcoal surfaces
+- Dark-first charcoal surfaces with a matching light foundation
 - Native Material 3 foundations
 - Rounded, structured surfaces
 - Subtle glass/transparency treatment where useful
@@ -90,10 +106,25 @@ GitHub Rock follows a **Liquid GitHub Luxury** direction:
 - Responsive phone, tablet and landscape layouts
 - Light, dark and true-black appearance modes
 - Reduced-motion aware transitions
-- Accessible controls and readable contrast
+- Accessible controls and contrast-checked text
 - No visual effect used as a substitute for functionality
 
 The visual system can evolve independently from the product contract.
+
+### Rock Flow motion
+
+Motion is part of the navigation model, not a collection of unrelated screen animations.
+
+**Micro → Quick → Standard → Smooth**
+
+- Repository cards transition into repository details
+- Navigation selection travels with the destination
+- Search expands from its toolbar context
+- Build state carries into build details
+- Download progress resolves into completion
+- Account switching preserves visual continuity
+
+Animations stay short, useful and predictable, and are capped automatically on low-performance devices.
 
 ### README translation
 
@@ -108,25 +139,6 @@ Repository README content can be translated directly inside the native README vi
 - Switching back to **Original** restores the source README immediately
 
 Translation is performed with the existing Google ML Kit integration; GitHub Rock does not use hard-coded or simulated translations.
-
----
-
-## 05 — Rock Flow
-
-Motion is treated as part of the navigation model rather than a collection of unrelated screen animations.
-
-**Micro → Quick → Standard → Smooth**
-
-Interactions are designed around continuity:
-
-- Repository cards can transition into repository details
-- Navigation selection can travel with the destination
-- Search can expand from its toolbar context
-- Build state can carry into build details
-- Download progress can resolve into completion
-- Account switching can preserve visual continuity
-
-Animations should remain useful, short and predictable.
 
 ---
 

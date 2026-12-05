@@ -1,5 +1,6 @@
 package com.sayanthrock.githubrock
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -79,6 +80,7 @@ class RepositoryHubScreenTest {
 
         compose.setContent {
             GitHubRockTheme(dynamicColor = false) {
+                val contentListState = rememberLazyListState()
                 RepositoryHubContent(
                     repository = repository,
                     releases = listOf(release),
@@ -91,7 +93,8 @@ class RepositoryHubScreenTest {
                     readmeError = null,
                     onRetry = {},
                     onOpenUrl = {},
-                    onDownload = { downloadedAsset = it }
+                    onDownload = { downloadedAsset = it },
+                    contentListState = contentListState
                 )
             }
         }

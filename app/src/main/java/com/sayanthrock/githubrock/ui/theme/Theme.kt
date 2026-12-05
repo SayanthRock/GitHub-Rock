@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -28,6 +29,18 @@ val LocalLoadingStyle = staticCompositionLocalOf { LoadingStyle.Spinner }
 val LocalReduceMotion = staticCompositionLocalOf { false }
 val LocalCodeColorStyle = staticCompositionLocalOf { CodeColorStyle.Classic }
 val LocalLogDisplayStyle = staticCompositionLocalOf { LogDisplayStyle.Terminal }
+
+/**
+ * Theme-aware warning ink. Amber needs a darker tone in light mode and a lighter
+ * tone in dark mode to stay legible on both backgrounds.
+ */
+@Composable
+fun rockWarningColor(): Color =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+        Color(0xFFE3B341)
+    } else {
+        Color(0xFF9A6700)
+    }
 
 data class CodeColors(val keyword: Color, val string: Color, val comment: Color, val number: Color, val type: Color, val property: Color)
 val LocalCodeColors = staticCompositionLocalOf { CodeColors(Color(0xFF79B8FF), Color(0xFF85E89D), Color(0xFF8B949E), Color(0xFFFFAB70), Color(0xFFBC8CFF), Color(0xFFFF7B72)) }
@@ -96,19 +109,24 @@ private fun contrastRatio(foreground: Color, background: Color): Float {
     return (lighter + 0.05f) / (darker + 0.05f)
 }
 
-private fun ColorScheme.ensureTextContrast(dark: Boolean): ColorScheme {
-    val textFallback = if (dark) Color.White else Color(0xFF16191D)
-    val mutedFallback = if (dark) RockDarkMuted else Color(0xFF59636E)
-    val primaryFallback = if (dark) Color.White else Color(0xFF16191D)
+private fun ColorScheme.ensureTextContrast(): ColorScheme {
+    val darkInk = Color(0xFF0B0D10)
+    val lightInk = Color.White
 
-    fun readable(candidate: Color, fallback: Color, background: Color, minimum: Float): Color =
-        if (contrastRatio(candidate, background) >= minimum) candidate else fallback
+    // Pick the candidate when it passes WCAG AA; otherwise fall back to whichever
+    // of black/white is more readable on the resolved background. This keeps
+    // custom accents and dynamic wallpapers legible in both light and dark mode.
+    fun readable(candidate: Color, background: Color, minimum: Float): Color = when {
+        contrastRatio(candidate, background) >= minimum -> candidate
+        contrastRatio(lightInk, background) >= contrastRatio(darkInk, background) -> lightInk
+        else -> darkInk
+    }
 
-    val safeOnBackground = readable(onBackground, textFallback, background, 4.5f)
-    val safeOnSurface = readable(onSurface, textFallback, surface, 4.5f)
-    val safeOnSurfaceVariant = readable(onSurfaceVariant, mutedFallback, surfaceVariant, 4.5f)
-    val safeOnPrimary = readable(onPrimary, primaryFallback, primary, 4.5f)
-    val safeOnPrimaryContainer = readable(onPrimaryContainer, textFallback, primaryContainer, 4.5f)
+    val safeOnBackground = readable(onBackground, background, 4.5f)
+    val safeOnSurface = readable(onSurface, surface, 4.5f)
+    val safeOnSurfaceVariant = readable(onSurfaceVariant, surfaceVariant, 4.5f)
+    val safeOnPrimary = readable(onPrimary, primary, 4.5f)
+    val safeOnPrimaryContainer = readable(onPrimaryContainer, primaryContainer, 4.5f)
 
     return copy(
         onBackground = safeOnBackground,
@@ -183,7 +201,7 @@ fun GitHubRockTheme(darkTheme: Boolean = true, dynamicColor: Boolean = false, tr
         .applyTrueBlack(darkTheme, trueBlack)
         // Glass surfaces may blend with content beneath them, so validate the final
         // semantic text tokens after every theme/style transformation.
-        .ensureTextContrast(darkTheme)
+        .ensureTextContrast()
     // Persisted appearance values can outlive app versions. Keep malformed floats
     // out of Compose Density, Shapes, and surface calculations.
     val safeShapeScale = shapeScale.safeFinite(shapePreset.scale, 0.08f, 1f)

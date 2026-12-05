@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sayanthrock.githubrock.ui.icons.RockIcon
+import com.sayanthrock.githubrock.ui.motion.rockPressScale
 
 @Composable
 fun StandardScreenHeader(
@@ -134,6 +135,7 @@ fun StandardSettingsRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(interactionModifier)
+            .rockPressScale(enabled = onClick != null)
             .then(if (isTv && onClick != null && focusedState.value) Modifier.border(BorderStroke(3.dp, MaterialTheme.colorScheme.primary), MaterialTheme.shapes.medium) else Modifier)
             .padding(horizontal = 16.dp, vertical = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

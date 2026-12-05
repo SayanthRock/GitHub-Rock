@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -29,6 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -402,7 +402,9 @@ private fun CodeBlock(block: MarkdownBlock, repository: GitHubRepositoryModel?) 
 @Composable
 private fun MarkdownImage(metadata: com.sayanthrock.githubrock.core.util.ImageMetadata?, repository: GitHubRepositoryModel?) {
     if (metadata == null) return
-    val dark = isSystemInDarkTheme()
+    // Follow the app's resolved theme (including forced Light/Dark), not the
+    // system setting, so README artwork matches the surrounding UI.
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val raw = if (dark) metadata.darkUrl ?: metadata.lightUrl ?: metadata.fallbackUrl
               else metadata.lightUrl ?: metadata.darkUrl ?: metadata.fallbackUrl
     val model = raw?.let { resolveReadmeUrl(it, repository, image = true) }
