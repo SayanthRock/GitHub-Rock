@@ -23,6 +23,7 @@ import com.sayanthrock.githubrock.data.settings.AppearancePreferences
 import com.sayanthrock.githubrock.data.settings.ThemeMode
 import com.sayanthrock.githubrock.ui.GitHubRockRoot
 import com.sayanthrock.githubrock.ui.MainViewModel
+import com.sayanthrock.githubrock.ui.motion.detectMotionCapabilities
 import com.sayanthrock.githubrock.ui.theme.GitHubRockTheme
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
@@ -39,6 +40,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Window/activity transitions are handled by Compose navigation. Removing
+        // the platform animation avoids a double animation and the black/white
+        // starting-window flash on slower devices.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        }
         // Explicitly keep the system navigation region transparent on devices/ROMs
         // that may otherwise apply a legacy navigation-bar surface.
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -67,6 +75,7 @@ class MainActivity : ComponentActivity() {
                 }
         }
 
+        val motionCapabilities = detectMotionCapabilities(this)
         setContent {
             val appearance = appPreferences.appearance.collectAsStateWithLifecycle(
                 initialValue = AppearancePreferences(showImages = false)
@@ -103,7 +112,7 @@ class MainActivity : ComponentActivity() {
                 loadingStyle = appearance.loadingStyle,
                 codeColorStyle = appearance.codeColorStyle,
                 logDisplayStyle = appearance.logDisplayStyle,
-                reduceMotion = appearance.reduceMotion,
+                reduceMotion = appearance.reduceMotion || motionCapabilities.animationsDisabled,
                 showImages = appearance.showImages
             ) {
                 SideEffect {

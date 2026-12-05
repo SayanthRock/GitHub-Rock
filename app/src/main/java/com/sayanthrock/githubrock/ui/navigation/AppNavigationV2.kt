@@ -5,6 +5,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -14,6 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -27,6 +30,9 @@ import com.sayanthrock.githubrock.ui.AppMode
 import com.sayanthrock.githubrock.ui.MainUiState
 import com.sayanthrock.githubrock.ui.icons.RockIcon
 import com.sayanthrock.githubrock.ui.icons.vector
+import com.sayanthrock.githubrock.ui.motion.LocalRockMotion
+import com.sayanthrock.githubrock.ui.motion.RockMotion
+import com.sayanthrock.githubrock.ui.motion.RockMotionConfig
 import com.sayanthrock.githubrock.ui.screens.*
 
 sealed class TopDestinationV2(
@@ -57,36 +63,77 @@ private const val BUILD_ARTIFACT_DETAILS_ROUTE = "build-details/{owner}/{repo}/{
 private const val BUILD_STATUS_ROUTE = "builds/status/{filter}"
 private const val NATIVE_PROFILE_ROUTE = "native-profile/{login}/{section}"
 
-private const val TOP_LEVEL_SLIDE_DURATION_MS = 280
+/**
+ * Bottom-bar destinations. Switching between them is a lateral move, so a quick
+ * cross-fade reads better (and is cheaper) than a horizontal push animation.
+ */
+private val TOP_LEVEL_ROUTES: Set<String> = setOf(
+    TopDestinationV2.Home.route,
+    TopDestinationV2.Explore.route,
+    TopDestinationV2.Repositories.route,
+    TopDestinationV2.Builds.route,
+    TopDestinationV2.Downloads.route,
+    TopDestinationV2.Profile.route,
+    TopDestinationV2.Options.route,
+)
 
-private val TopLevelSlideEasing = FastOutSlowInEasing
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTopLevelSwap(): Boolean {
+    val from = initialState.destination.route ?: return false
+    val to = targetState.destination.route ?: return false
+    return from in TOP_LEVEL_ROUTES && to in TOP_LEVEL_ROUTES
+}
 
-private fun topLevelEnterTransition(): EnterTransition = EnterTransition.None
-private fun topLevelExitTransition(): ExitTransition = ExitTransition.None
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.rockNavEnter(motion: RockMotionConfig): EnterTransition =
+    if (!motion.enabled) {
+        EnterTransition.None
+    } else if (isTopLevelSwap()) {
+        fadeIn(tween(motion.duration(RockMotion.Fast), easing = FastOutSlowInEasing))
+    } else {
+        fadeIn(tween(motion.duration(RockMotion.ScreenOpen), easing = FastOutSlowInEasing)) +
+            slideIntoContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                animationSpec = tween(motion.duration(RockMotion.ScreenOpen), easing = FastOutSlowInEasing)
+            )
+    }
 
-private fun AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.topLevelForwardEnter(): EnterTransition =
-    slideIntoContainer(
-        towards = AnimatedContentTransitionScope.SlideDirection.Left,
-        animationSpec = tween(TOP_LEVEL_SLIDE_DURATION_MS, easing = TopLevelSlideEasing)
-    )
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.rockNavExit(motion: RockMotionConfig): ExitTransition =
+    if (!motion.enabled) {
+        ExitTransition.None
+    } else if (isTopLevelSwap()) {
+        fadeOut(tween(motion.duration(RockMotion.Fast)))
+    } else {
+        fadeOut(tween(motion.duration(RockMotion.ScreenClose))) +
+            slideOutOfContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                animationSpec = tween(motion.duration(RockMotion.ScreenClose))
+            )
+    }
 
-private fun AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.topLevelForwardExit(): ExitTransition =
-    slideOutOfContainer(
-        towards = AnimatedContentTransitionScope.SlideDirection.Left,
-        animationSpec = tween(TOP_LEVEL_SLIDE_DURATION_MS, easing = TopLevelSlideEasing)
-    )
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.rockNavPopEnter(motion: RockMotionConfig): EnterTransition =
+    if (!motion.enabled) {
+        EnterTransition.None
+    } else if (isTopLevelSwap()) {
+        fadeIn(tween(motion.duration(RockMotion.Fast), easing = FastOutSlowInEasing))
+    } else {
+        fadeIn(tween(motion.duration(RockMotion.ScreenOpen), easing = FastOutSlowInEasing)) +
+            slideIntoContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                animationSpec = tween(motion.duration(RockMotion.ScreenOpen), easing = FastOutSlowInEasing)
+            )
+    }
 
-private fun AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.topLevelBackEnter(): EnterTransition =
-    slideIntoContainer(
-        towards = AnimatedContentTransitionScope.SlideDirection.Right,
-        animationSpec = tween(TOP_LEVEL_SLIDE_DURATION_MS, easing = TopLevelSlideEasing)
-    )
-
-private fun AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.topLevelBackExit(): ExitTransition =
-    slideOutOfContainer(
-        towards = AnimatedContentTransitionScope.SlideDirection.Right,
-        animationSpec = tween(TOP_LEVEL_SLIDE_DURATION_MS, easing = TopLevelSlideEasing)
-    )
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.rockNavPopExit(motion: RockMotionConfig): ExitTransition =
+    if (!motion.enabled) {
+        ExitTransition.None
+    } else if (isTopLevelSwap()) {
+        fadeOut(tween(motion.duration(RockMotion.Fast)))
+    } else {
+        fadeOut(tween(motion.duration(RockMotion.ScreenClose))) +
+            slideOutOfContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                animationSpec = tween(motion.duration(RockMotion.ScreenClose))
+            )
+    }
 
 @Composable
 fun MainNavigationV2(
@@ -121,29 +168,20 @@ fun MainNavigationV2(
     val openSettings: () -> Unit = { navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true } }
 
     Box(Modifier.fillMaxSize()) {
-        NavHost(navController, TopDestinationV2.Home.route, Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
-            composable(
-                TopDestinationV2.Home.route,
-                enterTransition = { topLevelForwardEnter() },
-                exitTransition = { topLevelForwardExit() },
-                popEnterTransition = { topLevelBackEnter() },
-                popExitTransition = { topLevelBackExit() }
-            ) { HomeScreen(state.repositories, openRepo, state.profile?.login, state.isLoading, state.isRefreshing, onRefresh) }
+        val motion = LocalRockMotion.current
+        NavHost(
+            navController,
+            TopDestinationV2.Home.route,
+            Modifier.fillMaxSize().widthIn(max = 1200.dp),
+            enterTransition = { rockNavEnter(motion) },
+            exitTransition = { rockNavExit(motion) },
+            popEnterTransition = { rockNavPopEnter(motion) },
+            popExitTransition = { rockNavPopExit(motion) },
+        ) {
+            composable(TopDestinationV2.Home.route) { HomeScreen(state.repositories, openRepo, state.profile?.login, state.isLoading, state.isRefreshing, onRefresh) }
             composable(TopDestinationV2.Explore.route) { ExploreScreen(onOpenRepo = openRepo, onOpenProfile = { login -> openNativeProfile(login, NativeProfileSection.Repositories) }) }
-            composable(
-                TopDestinationV2.Repositories.route,
-                enterTransition = { topLevelForwardEnter() },
-                exitTransition = { topLevelForwardExit() },
-                popEnterTransition = { topLevelBackEnter() },
-                popExitTransition = { topLevelBackExit() }
-            ) { RepositoriesScreen(state.repositories, state.isLoading, onSearch, mode == AppMode.Connected, openRepo, state.profile?.login) }
-            composable(
-                TopDestinationV2.Builds.route,
-                enterTransition = { topLevelForwardEnter() },
-                exitTransition = { topLevelForwardExit() },
-                popEnterTransition = { topLevelBackEnter() },
-                popExitTransition = { topLevelBackExit() }
-            ) {
+            composable(TopDestinationV2.Repositories.route) { RepositoriesScreen(state.repositories, state.isLoading, onSearch, mode == AppMode.Connected, openRepo, state.profile?.login) }
+            composable(TopDestinationV2.Builds.route) {
                 BuildsScreen(mode, buildRepositories, state.workflowRuns, selectBuildRepository, onOpenRepository = openRepo,
                     onOpenRun = { repo, run -> navController.navigate("build-details/${repo.owner.login}/${repo.name}/${run.id}") })
             }
@@ -167,20 +205,8 @@ fun MainNavigationV2(
                 val owner = e.arguments?.getString("owner").orEmpty(); val repo = e.arguments?.getString("repo").orEmpty(); val runId = e.arguments?.getLong("runId") ?: 0L; val artifactId = e.arguments?.getLong("artifactId") ?: 0L
                 buildRepositories.firstOrNull { it.owner.login.equals(owner, true) && it.name == repo }?.let { BuildArtifactDetailsScreen(it, runId, artifactId, navController::navigateUp) } ?: Text("Repository unavailable")
             }
-            composable(
-                TopDestinationV2.Downloads.route,
-                enterTransition = { topLevelForwardEnter() },
-                exitTransition = { topLevelForwardExit() },
-                popEnterTransition = { topLevelBackEnter() },
-                popExitTransition = { topLevelBackExit() }
-            ) { DownloadsHubScreen(onOpenProfile = openAccountProfile) }
-            composable(
-                TopDestinationV2.Profile.route,
-                enterTransition = { topLevelForwardEnter() },
-                exitTransition = { topLevelForwardExit() },
-                popEnterTransition = { topLevelBackEnter() },
-                popExitTransition = { topLevelBackExit() }
-            ) {
+            composable(TopDestinationV2.Downloads.route) { DownloadsHubScreen(onOpenProfile = openAccountProfile) }
+            composable(TopDestinationV2.Profile.route) {
                 ProfileScreenWithMetricNavigation(mode, state.profile, state.profileExplorer, onInspectProfile,
                     { navController.navigate(TopDestinationV2.Downloads.route) { launchSingleTop = true } }, { navController.navigate(FEATURES_PREVIEW_ROUTE) },
                     { navController.navigate(ACCOUNT_SWITCHER_ROUTE) }, openSettings, { navController.navigate(APP_INFORMATION_ROUTE) },

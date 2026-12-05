@@ -1,10 +1,108 @@
 package com.sayanthrock.githubrock.ui.motion
 
+import android.app.ActivityManager
+import android.content.Context
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
+import com.sayanthrock.githubrock.data.settings.AnimationStyle
+
+/**
+ * Resolved motion preferences for the current composition.
+ *
+ * Screens should read this through [LocalRockMotion] instead of threading
+ * `reduceMotion` and `AnimationStyle` through every function signature.
+ */
+data class RockMotionConfig(
+    val reduceMotion: Boolean = false,
+    val style: AnimationStyle = AnimationStyle.Spring,
+    val lowPerformance: Boolean = false,
+) {
+    val enabled: Boolean get() = !reduceMotion
+    val animateReveals: Boolean get() = enabled && !lowPerformance
+    val animatePress: Boolean get() = enabled && !lowPerformance
+
+    /** Style-aware duration. Reduced motion always collapses to 0 ms. */
+    fun duration(baseMillis: Int): Int = when {
+        reduceMotion -> 0
+        lowPerformance -> minOf(baseMillis, 110)
+        style == AnimationStyle.RockFlow -> (baseMillis * 0.85f).toInt()
+        style == AnimationStyle.Cinematic -> (baseMillis * 1.15f).toInt().coerceAtMost(220)
+        style == AnimationStyle.Liquid -> (baseMillis * 0.9f).toInt()
+        style == AnimationStyle.Magnetic -> (baseMillis * 0.8f).toInt()
+        style == AnimationStyle.Dynamic -> (baseMillis * 0.95f).toInt()
+        else -> baseMillis
+    }
+
+    /** Small capped stagger so long lists stay responsive. */
+    fun stagger(index: Int): Int =
+        if (!animateReveals) 0 else (index.coerceIn(0, 5) * 18)
+}
+
+val LocalRockMotion = staticCompositionLocalOf { RockMotionConfig() }
+
+/**
+ * Device-level motion constraints. Read once per activity so cold starts do not
+ * repeatedly touch system services while composition is running.
+ */
+data class MotionCapabilities(
+    /** Low-RAM device or battery saver: keep motion short and skip layered reveals. */
+    val lowPerformance: Boolean = false,
+    /** The user disabled system animations (animator + transition scale are 0). */
+    val animationsDisabled: Boolean = false,
+)
+
+fun detectMotionCapabilities(context: Context): MotionCapabilities {
+    val resolver = context.contentResolver
+    fun scale(key: String): Float = runCatching {
+        Settings.Global.getFloat(resolver, key, 1f)
+    }.getOrDefault(1f)
+
+    val animatorScale = scale(Settings.Global.ANIMATOR_DURATION_SCALE)
+    val transitionScale = scale(Settings.Global.TRANSITION_ANIMATION_SCALE)
+    val windowScale = scale(Settings.Global.WINDOW_ANIMATION_SCALE)
+    val lowRam = runCatching {
+        context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
+    }.getOrDefault(false)
+    val powerSave = runCatching {
+        context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+    }.getOrDefault(false)
+
+    return MotionCapabilities(
+        lowPerformance = lowRam || powerSave,
+        animationsDisabled = animatorScale == 0f && transitionScale == 0f && windowScale == 0f,
+    )
+}
+
+/** Resolves motion tokens against the user preference and the current device. */
+@Composable
+fun rememberRockMotionConfig(reduceMotion: Boolean, style: AnimationStyle): RockMotionConfig {
+    val context = LocalContext.current
+    val capabilities = remember(context) { detectMotionCapabilities(context) }
+    return remember(reduceMotion, style, capabilities) {
+        RockMotionConfig(
+            reduceMotion = reduceMotion || capabilities.animationsDisabled,
+            style = style,
+            lowPerformance = capabilities.lowPerformance,
+        )
+    }
+}
+
+@Composable
+fun ProvideRockMotion(config: RockMotionConfig, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalRockMotion provides config, content = content)
+}
 
 /** Central motion tokens for GitHub Rock. Keep transitions fast and interruptible. */
 object RockMotion {
@@ -17,7 +115,7 @@ object RockMotion {
     const val ScreenClose = 120
     const val DialogOpen = 140
     const val DialogClose = 100
-    const val SheetOpen = 180
+    const val SheetOpen = 170
     const val SheetClose = 140
     const val Menu = 120
     const val Navigation = 150
@@ -37,4 +135,40 @@ object RockMotion {
 
     fun duration(reduceMotion: Boolean, durationMillis: Int): Int =
         if (reduceMotion) 0 else durationMillis
+
+    /** Standard enter spec resolved from the current motion preferences. */
+    fun <T> enter(config: RockMotionConfig, baseMillis: Int = Standard): AnimationSpec<T> =
+        tween(durationMillis = config.duration(baseMillis), easing = FastOutSlowInEasing)
+
+    /** Standard exit spec. Exits are intentionally shorter than entrances. */
+    fun <T> exit(config: RockMotionConfig, baseMillis: Int = Quick): AnimationSpec<T> =
+        tween(durationMillis = config.duration(baseMillis), easing = FastOutLinearInEasing)
+
+    /** Content change spec used for size, scale and color transitions. */
+    fun <T> content(config: RockMotionConfig): AnimationSpec<T> =
+        if (!config.enabled || config.style == AnimationStyle.RockFlow || config.style == AnimationStyle.Cinematic) {
+            tween(durationMillis = config.duration(Standard), easing = FastOutSlowInEasing)
+        } else {
+            spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = when (config.style) {
+                    AnimationStyle.Liquid -> 320f
+                    AnimationStyle.Magnetic -> 620f
+                    AnimationStyle.Dynamic -> 480f
+                    else -> 460f
+                },
+            )
+        }
+
+    /** Press feedback is snappy and low-amplitude so it never feels floaty. */
+    fun <T> press(config: RockMotionConfig): AnimationSpec<T> =
+        if (!config.enabled) {
+            tween(durationMillis = 0)
+        } else {
+            spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 640f)
+        }
+
+    /** Shared navigation spec so the chrome and screen transitions feel related. */
+    fun <T> navigation(config: RockMotionConfig): AnimationSpec<T> =
+        tween(durationMillis = config.duration(Navigation), easing = FastOutSlowInEasing)
 }

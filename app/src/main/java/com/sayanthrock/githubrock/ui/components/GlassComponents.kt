@@ -19,6 +19,7 @@ import com.sayanthrock.githubrock.ui.theme.rockSurfaceBorder
 import com.sayanthrock.githubrock.ui.theme.rockSurfaceColor
 import com.sayanthrock.githubrock.ui.theme.RockSurfaceRole
 import com.sayanthrock.githubrock.ui.theme.rockSurfaceTokens
+import com.sayanthrock.githubrock.ui.motion.rockPressScale
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -53,7 +54,8 @@ fun GlassCard(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .then(interactionModifier),
+            .then(interactionModifier)
+            .rockPressScale(enabled = onClick != null),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(RockShapes.Card),
         color = rockSurfaceColor(RockSurfaceRole.Card),
         border = if (isTv && onClick != null && focused.value) {

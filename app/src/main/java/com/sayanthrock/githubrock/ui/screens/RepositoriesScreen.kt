@@ -89,6 +89,7 @@ import com.sayanthrock.githubrock.core.model.RepositorySort
 import com.sayanthrock.githubrock.core.model.RepositorySourceFilter
 import com.sayanthrock.githubrock.core.model.RepositoryTypeFilter
 import com.sayanthrock.githubrock.ui.icons.RockIcon
+import com.sayanthrock.githubrock.ui.motion.RockReveal
 import com.sayanthrock.githubrock.data.settings.AppPreferences
 import com.sayanthrock.githubrock.ui.components.GitHubAvatar
 import com.sayanthrock.githubrock.ui.components.GlassCard
@@ -292,83 +293,95 @@ fun RepositoriesScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            RepositoryChartsHeader(
-                repositoryCount = visibleRepositories.size,
-                creationEnabled = creationEnabled,
-                activeFilterCount = activeFilterCount,
-                onCreate = { showCreateRepository = true },
-                onSearch = { searchFocusRequester.requestFocus() },
-                onOpenFilters = { showFilters = true },
-                hiddenCount = hiddenRepositories.size,
-                onOpenHidden = { showHiddenRepositories = true }
-            )
+            RockReveal(0) {
+                RepositoryChartsHeader(
+                    repositoryCount = visibleRepositories.size,
+                    creationEnabled = creationEnabled,
+                    activeFilterCount = activeFilterCount,
+                    onCreate = { showCreateRepository = true },
+                    onSearch = { searchFocusRequester.requestFocus() },
+                    onOpenFilters = { showFilters = true },
+                    hiddenCount = hiddenRepositories.size,
+                    onOpenHidden = { showHiddenRepositories = true }
+                )
+            }
         }
 
         item {
-            RepositoryChartTabs(
-                selected = selectedMode,
-                onSelect = { mode ->
-                    selectedModeName = mode.name
-                    selectedSortName = mode.defaultSort.name
-                    sortAscending = false
-                    onSearch(options.copy(sort = mode.defaultSort.apiSort))
-                }
-            )
+            RockReveal(1) {
+                RepositoryChartTabs(
+                    selected = selectedMode,
+                    onSelect = { mode ->
+                        selectedModeName = mode.name
+                        selectedSortName = mode.defaultSort.name
+                        sortAscending = false
+                        onSearch(options.copy(sort = mode.defaultSort.apiSort))
+                    }
+                )
+            }
         }
 
         item {
-            RepositorySearchField(
-                query = query,
-                onQueryChange = { query = it },
-                onSubmit = {
-                    submit()
-                    focusManager.clearFocus()
-                },
-                onClear = { query = "" },
-                focusRequester = searchFocusRequester
-            )
+            RockReveal(2) {
+                RepositorySearchField(
+                    query = query,
+                    onQueryChange = { query = it },
+                    onSubmit = {
+                        submit()
+                        focusManager.clearFocus()
+                    },
+                    onClear = { query = "" },
+                    focusRequester = searchFocusRequester
+                )
+            }
         }
 
         if (history.isNotEmpty() && query.isBlank()) {
             item {
-                RepositorySearchHistory(
-                    history = history,
-                    onUse = {
-                        query = it
-                        submit()
-                    },
-                    onClear = historyViewModel::clear
-                )
+                RockReveal(2) {
+                    RepositorySearchHistory(
+                        history = history,
+                        onUse = {
+                            query = it
+                            submit()
+                        },
+                        onClear = historyViewModel::clear
+                    )
+                }
             }
         }
 
         if (activeFilterCount > 0) {
             item {
-                RepositoryActiveFilters(
-                    query = query,
-                    selectedPlatform = selectedPlatform,
-                    language = language,
-                    type = type,
-                    source = source,
-                    sort = selectedSort,
-                    ascending = sortAscending,
-                    onOpenFilters = { showFilters = true },
-                    onReset = ::resetFilters
-                )
+                RockReveal(2) {
+                    RepositoryActiveFilters(
+                        query = query,
+                        selectedPlatform = selectedPlatform,
+                        language = language,
+                        type = type,
+                        source = source,
+                        sort = selectedSort,
+                        ascending = sortAscending,
+                        onOpenFilters = { showFilters = true },
+                        onReset = ::resetFilters
+                    )
+                }
             }
         }
 
         if (loading) {
-            item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            item { RockReveal(2) { LinearProgressIndicator(Modifier.fillMaxWidth()) } }
         }
 
         if (!loading && visibleRepositories.isEmpty()) {
             item {
-                RepositoryChartsEmptyState(
-                    hasFilters = activeFilterCount > 0,
-                    onReset = ::resetFilters,
-                    onRefresh = ::submit
-                )
+                RockReveal(3) {
+                    RepositoryChartsEmptyState(
+                        hasFilters = activeFilterCount > 0,
+                        onReset = ::resetFilters,
+                        onRefresh = ::submit
+                    )
+                }
             }
         }
 
@@ -378,12 +391,14 @@ fun RepositoriesScreen(
                 RepositoryChartMode.Releases -> "New"
                 RepositoryChartMode.Popular -> "No. ${index + 1}"
             }
-            RepositoryChartCard(
-                repository = repository,
-                badge = badge,
-                currentLogin = connectedLogin,
-                onClick = { onOpen(repository) }
-            )
+            RockReveal(index + 3) {
+                RepositoryChartCard(
+                    repository = repository,
+                    badge = badge,
+                    currentLogin = connectedLogin,
+                    onClick = { onOpen(repository) }
+                )
+            }
         }
     }
 

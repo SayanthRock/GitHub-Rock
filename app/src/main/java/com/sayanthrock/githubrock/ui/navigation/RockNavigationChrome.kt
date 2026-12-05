@@ -54,6 +54,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.sayanthrock.githubrock.data.settings.AnimationStyle
 import com.sayanthrock.githubrock.data.settings.NavigationBarStyle
 import com.sayanthrock.githubrock.ui.motion.RockMotion
+import com.sayanthrock.githubrock.ui.motion.rockPressScale
 import com.sayanthrock.githubrock.ui.theme.RockShapes
 import com.sayanthrock.githubrock.ui.theme.RockSurfaceAlpha
 import com.sayanthrock.githubrock.ui.theme.RockSurfaceRole
@@ -215,6 +216,7 @@ private fun RowScope.IosNavigationItem(
         Surface(
             modifier = Modifier
                 .fillMaxSize()
+                .rockPressScale()
                 .combinedClickable(
                     role = Role.Tab,
                     onClick = onClick,
@@ -372,22 +374,22 @@ private fun NavigationRow(height: Dp, horizontalPadding: Dp, spacing: Dp, conten
 
 private fun navigationScaleSpec(style: AnimationStyle, reduceMotion: Boolean): androidx.compose.animation.core.AnimationSpec<Float> = when {
     reduceMotion -> tween(RockMotion.duration(true, RockMotion.Navigation))
-    style == AnimationStyle.RockFlow -> tween(180)
-    style == AnimationStyle.Cinematic -> tween(280)
-    style == AnimationStyle.Liquid -> spring(stiffness = 320f, dampingRatio = 0.86f)
-    style == AnimationStyle.Magnetic -> spring(stiffness = 700f, dampingRatio = 0.72f)
-    style == AnimationStyle.Dynamic -> spring(stiffness = 520f, dampingRatio = 0.80f)
-    else -> spring(stiffness = 500f, dampingRatio = 0.78f)
+    style == AnimationStyle.RockFlow -> tween(160)
+    style == AnimationStyle.Cinematic -> tween(210)
+    style == AnimationStyle.Liquid -> spring(stiffness = 340f, dampingRatio = 0.88f)
+    style == AnimationStyle.Magnetic -> spring(stiffness = 680f, dampingRatio = 0.76f)
+    style == AnimationStyle.Dynamic -> spring(stiffness = 520f, dampingRatio = 0.82f)
+    else -> spring(stiffness = 480f, dampingRatio = 0.80f)
 }
 
 private fun navigationColorSpec(style: AnimationStyle, reduceMotion: Boolean, duration: Int): androidx.compose.animation.core.AnimationSpec<Color> = when {
     reduceMotion -> tween(duration)
-    style == AnimationStyle.RockFlow -> tween(180)
-    style == AnimationStyle.Cinematic -> tween(280)
-    style == AnimationStyle.Liquid -> tween(240)
-    style == AnimationStyle.Magnetic -> spring(stiffness = 700f, dampingRatio = 0.80f)
-    style == AnimationStyle.Dynamic -> spring(stiffness = 520f, dampingRatio = 0.82f)
-    else -> spring(stiffness = 500f, dampingRatio = 0.80f)
+    style == AnimationStyle.RockFlow -> tween(160)
+    style == AnimationStyle.Cinematic -> tween(210)
+    style == AnimationStyle.Liquid -> tween(200)
+    style == AnimationStyle.Magnetic -> spring(stiffness = 680f, dampingRatio = 0.82f)
+    style == AnimationStyle.Dynamic -> spring(stiffness = 520f, dampingRatio = 0.84f)
+    else -> spring(stiffness = 480f, dampingRatio = 0.82f)
 }
 
 @Composable
@@ -397,7 +399,7 @@ private fun RockNavigationItem(destination: TopDestinationV2, selected: Boolean,
     val selectedContainer by animateColorAsState(targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = selectedContainerAlpha) else Color.Transparent, animationSpec = navigationColorSpec(animationStyle, reduceMotion, duration), label = "navigation indicator color")
     val iconTint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     val labelTint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(modifier = modifier.combinedClickable(role = Role.Tab, onClick = onClick, onLongClick = { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) }).semantics { contentDescription = destination.accessibilityLabel; role = Role.Tab; this.selected = selected }, shape = androidx.compose.foundation.shape.RoundedCornerShape(selectedShape), color = selectedContainer, contentColor = labelTint) {
+    Surface(modifier = modifier.rockPressScale().combinedClickable(role = Role.Tab, onClick = onClick, onLongClick = { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) }).semantics { contentDescription = destination.accessibilityLabel; role = Role.Tab; this.selected = selected }, shape = androidx.compose.foundation.shape.RoundedCornerShape(selectedShape), color = selectedContainer, contentColor = labelTint) {
         if (showLabel && verticalLabelLayout) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(if (selected) destination.selectedIcon else destination.icon, contentDescription = destination.accessibilityLabel, modifier = Modifier.size(iconSize), tint = iconTint)

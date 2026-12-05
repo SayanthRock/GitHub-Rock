@@ -1,4 +1,7 @@
 <resources>
     <color name="launcher_background">#0D1117</color>
+    <!-- Matches RockLightBackground so the cold-start window and the first
+         Compose frame are the same colour (no white/black flash). -->
+    <color name="rock_window_background">#F6F8FA</color>
 </resources>
 

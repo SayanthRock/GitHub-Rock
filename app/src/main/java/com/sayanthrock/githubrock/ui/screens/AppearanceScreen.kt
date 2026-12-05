@@ -716,6 +716,13 @@ private fun ModeMiniPreview(mode: ThemeMode, selected: Boolean) {
     val lightCard = Color(0xFFFFFFFF)
     val darkSurface = Color(0xFF111418)
     val darkCard = Color(0xFF1B2026)
+    // Preview cards use fixed light/dark surfaces, so their filler bars need a
+    // fixed ink that matches the preview rather than the app's current theme.
+    val previewInk = when (mode) {
+        ThemeMode.System -> MaterialTheme.colorScheme.onSurface
+        ThemeMode.Light -> Color(0xFF1F2328)
+        ThemeMode.Dark -> Color(0xFFF0F3F6)
+    }
     Box(Modifier.fillMaxWidth().height(58.dp), contentAlignment = Alignment.Center) {
         when (mode) {
             ThemeMode.System -> Row(Modifier.fillMaxWidth().height(58.dp)) {
@@ -738,8 +745,8 @@ private fun ModeMiniPreview(mode: ThemeMode, selected: Boolean) {
             Row(Modifier.fillMaxSize().padding(5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Surface(Modifier.width(4.dp).fillMaxSize(), color = MaterialTheme.colorScheme.primary, shape = CircleShape) {}
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Surface(Modifier.fillMaxWidth().height(4.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = .45f), shape = CircleShape) {}
-                    Surface(Modifier.width(22.dp).height(3.dp), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .45f), shape = CircleShape) {}
+                    Surface(Modifier.fillMaxWidth().height(4.dp), color = previewInk.copy(alpha = .45f), shape = CircleShape) {}
+                    Surface(Modifier.width(22.dp).height(3.dp), color = previewInk.copy(alpha = .45f), shape = CircleShape) {}
                 }
             }
         }

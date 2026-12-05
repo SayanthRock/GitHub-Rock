@@ -36,7 +36,11 @@ data class MainUiState(val mode: AppMode? = null, val isLoading: Boolean = false
 
 @HiltViewModel
 class MainViewModel @Inject constructor(private val authRepository: DeviceFlowAuthRepository, private val githubRepository: GitHubRepository, private val monitorScheduler: WorkflowMonitorScheduler, private val savedStateHandle: SavedStateHandle) : ViewModel() {
-    private val _state = MutableStateFlow(MainUiState())
+    // Resolve the session synchronously so a returning user never sees the
+    // login screen for a frame before the home screen appears.
+    private val _state = MutableStateFlow(
+        if (authRepository.hasSession) MainUiState(mode = AppMode.Connected, isLoading = true) else MainUiState()
+    )
     val state: StateFlow<MainUiState> = _state.asStateFlow()
     val loginConfigured: Boolean get() = authRepository.isConfigured
     private var authJob: Job? = null

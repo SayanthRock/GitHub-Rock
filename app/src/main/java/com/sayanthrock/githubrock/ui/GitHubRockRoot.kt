@@ -21,6 +21,8 @@ import com.sayanthrock.githubrock.core.navigation.NativeProfileSection
 import com.sayanthrock.githubrock.ui.components.LocalOpenGitHubProfile
 import com.sayanthrock.githubrock.ui.navigation.MainNavigationV2
 import com.sayanthrock.githubrock.ui.navigation.RockNavigationChrome
+import com.sayanthrock.githubrock.ui.motion.ProvideRockMotion
+import com.sayanthrock.githubrock.ui.motion.rememberRockMotionConfig
 import com.sayanthrock.githubrock.ui.screens.AppearanceViewModel
 import com.sayanthrock.githubrock.ui.screens.LoginScreenV2
 import com.sayanthrock.githubrock.ui.screens.PremiumSetupScreen
@@ -36,6 +38,10 @@ fun GitHubRockRoot(viewModel: MainViewModel = hiltViewModel(), appearanceViewMod
     val navController = rememberNavController()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val motionConfig = rememberRockMotionConfig(
+        reduceMotion = appearanceState.reduceMotion,
+        style = appearanceState.animationStyle,
+    )
     if (!setupComplete) {
         PremiumSetupScreen(
             appearance = appearanceState,
@@ -81,10 +87,12 @@ fun GitHubRockRoot(viewModel: MainViewModel = hiltViewModel(), appearanceViewMod
         } else {
             CompositionLocalProvider(LocalOpenGitHubProfile provides openNativeProfile) {
                 Box(Modifier.fillMaxSize()) {
-                    NavigationContent(navController = navController, bottomContentPadding = navigationContentBottomPadding) {
-                        MainNavigationV2(navController, state, viewModel::searchRepositories, viewModel::inspectProfile, viewModel::rememberRepository, openGitHubUrl, viewModel::refresh, viewModel::logout)
+                    ProvideRockMotion(motionConfig) {
+                        NavigationContent(navController = navController, bottomContentPadding = navigationContentBottomPadding) {
+                            MainNavigationV2(navController, state, viewModel::searchRepositories, viewModel::inspectProfile, viewModel::rememberRepository, openGitHubUrl, viewModel::refresh, viewModel::logout)
+                        }
+                        RockNavigationChrome(navController = navController, style = appearanceState.navigationBarStyle, animationStyle = appearanceState.animationStyle, reduceMotion = motionConfig.reduceMotion)
                     }
-                    RockNavigationChrome(navController = navController, style = appearanceState.navigationBarStyle, animationStyle = appearanceState.animationStyle, reduceMotion = appearanceState.reduceMotion)
                 }
             }
         }

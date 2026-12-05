@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
@@ -55,6 +56,7 @@ import com.sayanthrock.githubrock.data.repository.GitHubProfileDetailsResolver
 import com.sayanthrock.githubrock.data.repository.NativeProfileRepository
 import com.sayanthrock.githubrock.ui.AppMode
 import com.sayanthrock.githubrock.ui.components.GlassCard
+import com.sayanthrock.githubrock.ui.motion.RockReveal
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -314,81 +316,95 @@ fun NativeProfileScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                ProfileDashboardHeader(
-                    profile = state.profile,
-                    isOwnProfile = state.isOwnProfile,
-                    canFollow = state.canFollow,
-                    followStateLoaded = state.followStateLoaded,
-                    isFollowing = state.isFollowing,
-                    followUpdating = state.followUpdating,
-                    onToggleFollow = viewModel::toggleFollow,
-                    onRepositories = { viewModel.selectSection(NativeProfileSection.Repositories) },
-                    onFollowers = { viewModel.selectSection(NativeProfileSection.Followers) },
-                    onFollowing = { viewModel.selectSection(NativeProfileSection.Following) }
-                )
+                RockReveal(0) {
+                    ProfileDashboardHeader(
+                        profile = state.profile,
+                        isOwnProfile = state.isOwnProfile,
+                        canFollow = state.canFollow,
+                        followStateLoaded = state.followStateLoaded,
+                        isFollowing = state.isFollowing,
+                        followUpdating = state.followUpdating,
+                        onToggleFollow = viewModel::toggleFollow,
+                        onRepositories = { viewModel.selectSection(NativeProfileSection.Repositories) },
+                        onFollowers = { viewModel.selectSection(NativeProfileSection.Followers) },
+                        onFollowing = { viewModel.selectSection(NativeProfileSection.Following) }
+                    )
+                }
             }
 
-            item { ContributionActivityCard(state.details) }
-            item { ProfileIdentitySummary(state.profile, state.details, openExternal) }
+            item { RockReveal(1) { ContributionActivityCard(state.details) } }
+            item { RockReveal(2) { ProfileIdentitySummary(state.profile, state.details, openExternal) } }
 
             state.followError?.let { message ->
-                item { GlassCard { Text(message, color = MaterialTheme.colorScheme.error) } }
+                item { RockReveal(3) { GlassCard { Text(message, color = MaterialTheme.colorScheme.error) } } }
             }
 
             if (state.section == NativeProfileSection.Repositories) {
                 item {
-                    ProfileRepositoryToolbar(
-                        query = query,
-                        onQueryChange = { query = it },
-                        selectedFilter = filter,
-                        onFilterChange = { filter = it },
-                        shown = filteredRepositories.size,
-                        total = state.repositories.size
-                    )
+                    RockReveal(3) {
+                        ProfileRepositoryToolbar(
+                            query = query,
+                            onQueryChange = { query = it },
+                            selectedFilter = filter,
+                            onFilterChange = { filter = it },
+                            shown = filteredRepositories.size,
+                            total = state.repositories.size
+                        )
+                    }
                 }
             }
 
             when {
                 state.loading -> item {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 54.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
+                    RockReveal(4) {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 54.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
                     }
                 }
                 errorMessage != null -> item {
-                    GlassCard {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(errorMessage, color = MaterialTheme.colorScheme.error)
-                            OutlinedButton(onClick = viewModel::refresh) {
-                                Icon(Icons.Default.Refresh, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Retry")
+                    RockReveal(4) {
+                        GlassCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(errorMessage, color = MaterialTheme.colorScheme.error)
+                                OutlinedButton(onClick = viewModel::refresh) {
+                                    Icon(Icons.Default.Refresh, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Retry")
+                                }
                             }
                         }
                     }
                 }
                 state.section == NativeProfileSection.Repositories && filteredRepositories.isEmpty() -> item {
-                    ProfileEmpty(
-                        if (query.isBlank() && filter == ProfileRepositoryFilter.All) {
-                            "No public repositories to show."
-                        } else {
-                            "No repositories match this search and filter."
-                        }
-                    )
+                    RockReveal(4) {
+                        ProfileEmpty(
+                            if (query.isBlank() && filter == ProfileRepositoryFilter.All) {
+                                "No public repositories to show."
+                            } else {
+                                "No repositories match this search and filter."
+                            }
+                        )
+                    }
                 }
                 state.section != NativeProfileSection.Repositories && state.people.isEmpty() -> item {
-                    ProfileEmpty("No ${state.section.title.lowercase()} to show.")
+                    RockReveal(4) { ProfileEmpty("No ${state.section.title.lowercase()} to show.") }
                 }
-                state.section == NativeProfileSection.Repositories -> items(
+                state.section == NativeProfileSection.Repositories -> itemsIndexed(
                     items = filteredRepositories,
-                    key = GitHubRepositoryModel::id
-                ) { repository ->
-                    ProfileRepositoryCard(repository) { onOpenRepository(repository) }
+                    key = { _, repository -> repository.id }
+                ) { index, repository ->
+                    RockReveal(index + 4) {
+                        ProfileRepositoryCard(repository) { onOpenRepository(repository) }
+                    }
                 }
-                else -> items(items = state.people, key = GitHubUser::id) { person ->
-                    ProfilePersonCard(person) { onOpenProfile(person.login) }
+                else -> itemsIndexed(items = state.people, key = { _, person -> person.id }) { index, person ->
+                    RockReveal(index + 4) {
+                        ProfilePersonCard(person) { onOpenProfile(person.login) }
+                    }
                 }
             }
         }

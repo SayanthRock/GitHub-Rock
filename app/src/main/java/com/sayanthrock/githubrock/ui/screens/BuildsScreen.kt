@@ -13,6 +13,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -55,8 +56,7 @@ import com.sayanthrock.githubrock.ui.AppMode
 import com.sayanthrock.githubrock.ui.components.GlassCard
 import com.sayanthrock.githubrock.ui.components.StandardScreenHeader
 import com.sayanthrock.githubrock.ui.components.StandardScreenPadding
-
-private val WorkflowHealthyGreen = Color(0xFF2DA44E)
+import com.sayanthrock.githubrock.ui.motion.RockReveal
 
 @Composable
 fun BuildsScreen(
@@ -112,60 +112,70 @@ fun BuildsScreen(
             contentPadding = StandardScreenPadding,
             verticalArrangement = Arrangement.spacedBy(if (preferences.compactCards) 10.dp else 14.dp)
         ) {
-            item { StandardScreenHeader(title = "Builds", subtitle = "Understand workflow runs, code, jobs, steps and artifacts in one native view") }
-            item { BuildSummary(health, preferences) }
-            item { BuildFilterRow(filter) { filter = it } }
+            item { RockReveal(0) { StandardScreenHeader(title = "Builds", subtitle = "Understand workflow runs, code, jobs, steps and artifacts in one native view") } }
+            item { RockReveal(1) { BuildSummary(health, preferences) } }
+            item { RockReveal(2) { BuildFilterRow(filter) { filter = it } } }
             item {
-                RepositoryPicker(repositories, selectedRepository) {
-                    selectedRepository = it
-                    onSelectRepository(it)
+                RockReveal(3) {
+                    RepositoryPicker(repositories, selectedRepository) {
+                        selectedRepository = it
+                        onSelectRepository(it)
+                    }
                 }
             }
             selectedRepo?.let { repo ->
                 item {
-                    OutlinedButton(
-                        onClick = { onOpenRepository(repo) },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = preferences.repositoryManager
-                    ) {
-                        Icon(Icons.Default.Code, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (preferences.repositoryManager) "Open repository manager" else "Repository manager disabled")
+                    RockReveal(4) {
+                        OutlinedButton(
+                            onClick = { onOpenRepository(repo) },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = preferences.repositoryManager
+                        ) {
+                            Icon(Icons.Default.Code, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (preferences.repositoryManager) "Open repository manager" else "Repository manager disabled")
+                        }
                     }
                 }
             }
-            actionState.message?.let { item { StatusMessageCard(it, false, preferences) } }
-            actionState.error?.let { item { StatusMessageCard(it, true, preferences) } }
-            item { WorkflowCodePanel(actionState, preferences) }
+            actionState.message?.let { item { RockReveal(4) { StatusMessageCard(it, false, preferences) } } }
+            actionState.error?.let { item { RockReveal(4) { StatusMessageCard(it, true, preferences) } } }
+            item { RockReveal(5) { WorkflowCodePanel(actionState, preferences) } }
             item {
-                BuildExecutionPanel(
-                    mode = mode,
-                    repository = selectedRepo,
-                    actionState = actionState,
-                    preferences = preferences,
-                    onRefresh = { selectedRepo?.let(viewModel::loadAndroidBuild) },
-                    onDispatch = { ref -> selectedRepo?.let { viewModel.dispatchAndroidBuild(it, ref) } }
-                ) { artifact ->
-                    selectedRepo?.let { repo ->
-                        downloadsViewModel.enqueue(artifact.archiveDownloadUrl, "${repo.name}-${artifact.name}-${artifact.id}.zip")
+                RockReveal(6) {
+                    BuildExecutionPanel(
+                        mode = mode,
+                        repository = selectedRepo,
+                        actionState = actionState,
+                        preferences = preferences,
+                        onRefresh = { selectedRepo?.let(viewModel::loadAndroidBuild) },
+                        onDispatch = { ref -> selectedRepo?.let { viewModel.dispatchAndroidBuild(it, ref) } }
+                    ) { artifact ->
+                        selectedRepo?.let { repo ->
+                            downloadsViewModel.enqueue(artifact.archiveDownloadUrl, "${repo.name}-${artifact.name}-${artifact.id}.zip")
+                        }
                     }
                 }
             }
             item {
-                BuildAuditLog(
-                    runs = repositoryRuns,
-                    selectedRunId = selectedRunId,
-                    artifacts = actionState.artifacts,
-                    preferences = preferences,
-                    onOpenRun = { selectedRunId = it }
-                )
+                RockReveal(7) {
+                    BuildAuditLog(
+                        runs = repositoryRuns,
+                        selectedRunId = selectedRunId,
+                        artifacts = actionState.artifacts,
+                        preferences = preferences,
+                        onOpenRun = { selectedRunId = it }
+                    )
+                }
             }
-            item { Text("Recent runs", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+            item { RockReveal(8) { Text("Recent runs", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) } }
             if (visibleRuns.isEmpty()) {
-                item { GlassCard { Text("No runs match this filter.", color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+                item { RockReveal(8) { GlassCard { Text("No runs match this filter.", color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
             } else {
-                items(visibleRuns, key = { it.id }) { run ->
-                    RecentRunCard(run, preferences) { selectedRunId = run.id }
+                itemsIndexed(visibleRuns, key = { _, run -> run.id }) { index, run ->
+                    RockReveal(index + 8) {
+                        RecentRunCard(run, preferences) { selectedRunId = run.id }
+                    }
                 }
             }
         }
@@ -822,7 +832,7 @@ private fun RunDetailsDialog(
                                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     val failed = job.conclusion in failureConclusions
                                     val passed = job.conclusion == "success"
-                                    Icon(if (failed) Icons.Default.ErrorOutline else if (passed) Icons.Default.CheckCircle else Icons.Default.Sync, null, tint = if (failed) MaterialTheme.colorScheme.error else if (passed) WorkflowHealthyGreen else MaterialTheme.colorScheme.primary)
+                                    Icon(if (failed) Icons.Default.ErrorOutline else if (passed) Icons.Default.CheckCircle else Icons.Default.Sync, null, tint = if (failed) MaterialTheme.colorScheme.error else if (passed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary)
                                     Column(Modifier.weight(1f)) {
                                         Text(job.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         Text("${job.status} · ${job.conclusion ?: "in progress"}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
@@ -919,7 +929,7 @@ private fun WorkflowStepTimer(step: WorkflowStep) {
 private fun statusColor(problem: Boolean, healthy: Boolean, preferences: AppearancePreferences): Color = when {
     !preferences.statusColors -> MaterialTheme.colorScheme.primary
     problem -> MaterialTheme.colorScheme.error
-    healthy -> WorkflowHealthyGreen
+    healthy -> MaterialTheme.colorScheme.tertiary
     else -> MaterialTheme.colorScheme.primary
 }
 

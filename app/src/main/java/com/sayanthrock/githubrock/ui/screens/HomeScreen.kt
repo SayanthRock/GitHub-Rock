@@ -57,6 +57,8 @@ import coil.compose.AsyncImage
 import com.sayanthrock.githubrock.core.model.GitHubRepositoryModel
 import com.sayanthrock.githubrock.ui.components.GlassCard
 import com.sayanthrock.githubrock.ui.icons.RockIcon
+import com.sayanthrock.githubrock.ui.motion.RockReveal
+import com.sayanthrock.githubrock.ui.motion.rockPressScale
 import com.sayanthrock.githubrock.ui.components.StandardScreenPadding
 import com.sayanthrock.githubrock.ui.theme.LocalRemoteImagesEnabled
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -193,56 +195,66 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {
-                Text(
-                    text = "GitHub Rock",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Black,
-                )
+                RockReveal(0) {
+                    Text(
+                        text = "GitHub Rock",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Black,
+                    )
+                }
             }
 
             item {
-                HomeBrowsingHeader(
-                    selectedPlatform = selectedPlatform,
-                    onSelectPlatform = { showPlatformSheet = true },
-                )
+                RockReveal(1) {
+                    HomeBrowsingHeader(
+                        selectedPlatform = selectedPlatform,
+                        onSelectPlatform = { showPlatformSheet = true },
+                    )
+                }
             }
 
             item {
-                HomeCategoryRow(
-                    selected = selectedCategory,
-                    onSelected = { selectedCategoryName = it.name },
-                )
+                RockReveal(2) {
+                    HomeCategoryRow(
+                        selected = selectedCategory,
+                        onSelected = { selectedCategoryName = it.name },
+                    )
+                }
             }
 
             item {
-                HomeResultsHeader(
-                    category = selectedCategory,
-                    repositoryCount = visibleRepositories.size,
-                    selectedSort = selectedSort,
-                    onToggleSort = {
-                        selectedSortName = if (selectedSort == HomeSort.Updated) {
-                            HomeSort.Popular.name
-                        } else {
-                            HomeSort.Updated.name
-                        }
-                    },
-                )
+                RockReveal(3) {
+                    HomeResultsHeader(
+                        category = selectedCategory,
+                        repositoryCount = visibleRepositories.size,
+                        selectedSort = selectedSort,
+                        onToggleSort = {
+                            selectedSortName = if (selectedSort == HomeSort.Updated) {
+                                HomeSort.Popular.name
+                            } else {
+                                HomeSort.Updated.name
+                            }
+                        },
+                    )
+                }
             }
 
             if (isLoading) {
-                item { LoadingWorkspaceCard() }
+                item { RockReveal(4) { LoadingWorkspaceCard() } }
             }
 
             if (!isLoading && visibleRepositories.isEmpty()) {
                 item {
-                    EmptyDiscoveryCard(
-                        hasPublicRepositories = publicRepositoryCount > 0,
-                        onClearFilters = {
-                            selectedPlatformName = HomePlatform.All.name
-                            selectedCategoryName = HomeCategory.All.name
-                        },
-                        onRefresh = onRefresh,
-                    )
+                    RockReveal(4) {
+                        EmptyDiscoveryCard(
+                            hasPublicRepositories = publicRepositoryCount > 0,
+                            onClearFilters = {
+                                selectedPlatformName = HomePlatform.All.name
+                                selectedCategoryName = HomeCategory.All.name
+                            },
+                            onRefresh = onRefresh,
+                        )
+                    }
                 }
             }
 
@@ -250,18 +262,19 @@ fun HomeScreen(
                 items = visibleRepositories.take(30),
                 key = { _, item -> item.id },
             ) { index, repository ->
-                DiscoveryRepositoryCard(
-                    modifier = Modifier.animateItem(),
-                    repository = repository,
-                    currentLogin = currentLogin,
-                    rank = if (selectedSort == HomeSort.Popular) {
-                        index + 1
-                    } else {
-                        null
-                    },
-                    onClick = { onOpenRepo(repository) },
-                    onLongClick = { hiddenRepositoryName = repository.fullName },
-                )
+                RockReveal(index + 4, modifier = Modifier.animateItem()) {
+                    DiscoveryRepositoryCard(
+                        repository = repository,
+                        currentLogin = currentLogin,
+                        rank = if (selectedSort == HomeSort.Popular) {
+                            index + 1
+                        } else {
+                            null
+                        },
+                        onClick = { onOpenRepo(repository) },
+                        onLongClick = { hiddenRepositoryName = repository.fullName },
+                    )
+                }
             }
 
 
@@ -487,6 +500,7 @@ private fun DiscoveryRepositoryCard(
     GlassCard(
         modifier = modifier
             .fillMaxWidth()
+            .rockPressScale()
             .onFocusChanged { focused = it.isFocused }
             .focusable()
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
